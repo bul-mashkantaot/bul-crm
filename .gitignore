@@ -1,0 +1,7 @@
+# לא עולים לאינטרנט: נתונים אמיתיים, גיבויים, קבצי שרת ומדריכים
+real-data.js
+גיבוי*/
+server/
+*.md
+blueprint.html
+setup.sql
