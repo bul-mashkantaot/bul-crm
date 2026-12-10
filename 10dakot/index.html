@@ -70,7 +70,7 @@
   .how{color:var(--muted);margin:10px 0 0;font-size:15.5px}
   .tpl{background:var(--bg);border-radius:14px;padding:12px;margin-top:10px;font-size:15px;border-inline-start:4px solid var(--gold);white-space:pre-wrap}
   .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-  .btn{min-height:44px;padding:0 14px;border-radius:14px;display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:15px;background:var(--bg);color:var(--brand)}
+  .btn{text-decoration:none;min-height:44px;padding:0 14px;border-radius:14px;display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:15px;background:var(--bg);color:var(--brand)}
   .btn svg{width:18px;height:18px}
   .btn.primary{background:var(--brand);color:#fff}
   .btn.gold{background:var(--gold);color:var(--ink)}
@@ -199,6 +199,7 @@
 (function(){
 'use strict';
 // לכל אחד מכם יש התקדמות משלו
+var CRM_URL = 'https://bul-mashkantaot.github.io/bul-crm/';
 var KEY = 'bul10-v1-' + (localStorage.getItem('bul10-who') || 'p1');
 // אותו ענן של מערכת הלידים. המפתח הציבורי בלבד.
 var CLOUD = { url:'https://decoakchjypsrcasnyll.supabase.co', key:'sb_publishable_0tWzo3mjesL6efsW3gkhog_OcTeVto5' };
@@ -223,6 +224,7 @@ var IC = {
   down:'<svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
   moon:'<svg class="i" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
   mic:'<svg class="i" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>',
+  list:'<svg class="i" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
   send:'<svg class="i" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>'
 };
 
@@ -444,7 +446,12 @@ function actedLine(r){
   return parts.length ? '<div class="acted">✓ '+parts.join(' · ')+'</div>' : '';
 }
 function latestAdvice(){
-  for(var i=TALK.length-1;i>=0;i--){ var r=TALK[i]; if(r.data.from==='claude' && (r.data.day===todayKey())) return r; }
+  var t=todayKey(), lim=addDays(t,-3);
+  for(var i=TALK.length-1;i>=0;i--){
+    var r=TALK[i], d=r.data; if(d.from!=='claude') continue;
+    if(d.day===t) return r;
+    if(d.type==='week' && !isWork(t) && d.day>=lim) return r;
+  }
   return null;
 }
 
@@ -459,6 +466,7 @@ function header(){
   document.getElementById('hello').textContent = g+', '+(S.settings.name||'')+' · יום '+DAYNAMES[d.getDay()]+', '+d.getDate()+' '+MONTHS[d.getMonth()];
 }
 function render(){
+  document.querySelector('nav').style.display = WHO ? '' : 'none';
   if(!WHO){ renderWho(); return; }
   header();
   if(route==='today') renderToday();
@@ -486,7 +494,7 @@ function renderToday(){
   var k=todayKey(), kind=dayKind(k), d=planFor(k), st=streak();
   var html='<section class="streak"><div class="streak-row"><div><div class="num">'+st+'</div><div class="lbl">'+(st===1?'יום ברצף':'ימים ברצף')+'</div></div><div class="flame">'+IC.flame+'</div></div>'+weekStrip()+'</section>';
   var adv = latestAdvice();
-  if(adv) html+='<div class="advice"><b>העצה של Claude להיום</b><p>'+esc(adv.data.text)+'</p><button id="toTalk">לענות או לשאול</button></div>';
+  if(adv) html+='<div class="advice"><b>'+(adv.data.type==='week'?'הסיכום השבועי של Claude':'העצה של Claude להיום')+'</b><p>'+esc(adv.data.text)+'</p><button id="toTalk">לענות או לשאול</button></div>';
 
   if(!d){
     var nm = kind==='shabbat' ? 'שבת שלום' : (kind==='friday' ? 'שבת שלום' : (holiday(k)+' שמח'));
@@ -514,6 +522,7 @@ function renderToday(){
       (t.how?'<p class="how">'+esc(fill(t.how))+'</p>':'')+
       (t.tpl?'<div class="tpl">'+esc(fill(t.tpl))+'</div>':'')+
       '<div class="acts">'+
+        (t.crm?'<a class="btn primary" href="'+CRM_URL+'" target="_blank" rel="noopener">'+IC.list+'פתיחת מערכת הלידים</a>':'')+
         (t.tpl?'<button class="btn" data-act="copy">'+IC.copy+'העתקה</button><button class="btn" data-act="wa">'+IC.wa+'שליחה בוואטסאפ</button>':'')+
         (done?'':'<button class="btn ghost" data-act="swap">'+IC.swap+'משימה אחרת</button>')+
       '</div></article>';
